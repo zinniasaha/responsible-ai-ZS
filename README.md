@@ -290,3 +290,4 @@ The codespace can still be setting up. Wait until the build is complete, then re
 
 **GitHub says that you have used all of your quota**
 Contact the workshop organizers.
+Laptop setup test
