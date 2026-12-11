@@ -93,8 +93,8 @@ Verification (all must pass):
 ### 4. Harmonised Miami plot
 Script: `code/plot_miami_GRCh38.py` (after step 3). Inputs: `task3/CAS_GRCh38.tsv.gz` (top) and `data/gwas/IHD.tsv.gz` (bottom).
 
-- Outputs: `task3/miami_GRCh38.png` and `.pdf` (chromosomes 1–22),
-  `task3/miami_GRCh38_chr19.png`.
+- Outputs: `task3/miami_grch38.png` and `task3/miami_GRCh38.pdf` (chromosomes 1–22),
+  `task3/miami_grch38_chr19.png`.
 - Top half CAS, −log10(p) upwards; bottom half IHD, −log10(p) downwards.
 - Shared x-axis: chromosomes 1–22 in numeric order, alternating colours; drop IHD
   chr 23. Chromosome offsets from the largest position seen in either file.
