@@ -1,2 +1,8 @@
 # The workshop materials are a separate Git repository.
 /OBiWoW-2026-responsible-ai/
+
+# Python bytecode
+__pycache__/
+
+# Large generated data (regenerate with scripts/liftover_CAS.py)
+results/CAS_hg38.tsv.gz
