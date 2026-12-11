@@ -1,6 +1,7 @@
 # Miami plot: coronary atherosclerosis (CAS) vs chronic ischaemic heart disease (IHD)
 
-Status: steps 1–4 done.
+Status: steps 1–4 done. Step 5 (gene labels) is implemented but not yet run on the real
+data; its measured values are not filled in here.
 Paths under `data/` are relative to `OBiWoW-2026-responsible-ai/`.
 Measured values below come from the scripts named in each step.
 
@@ -111,7 +112,74 @@ Script: `code/plot_miami_GRCh38.py` (after step 3). Inputs: `task3/CAS_GRCh38.ts
   variants CAS 44,908,822 (p = 1.1e-15) and IHD 44,909,976 (p = 2.2e-25), 1.2 kb
   apart. They are different variants; co-location is not shared causality.
 
+### 5. Gene-labelled Miami plot
+Run: `python code/plot_miami_annotated.py` (after step 3). Logic in `code/gene_labels.py`,
+tests in `code/test_gene_labels.py` (`python -m pytest code/test_gene_labels.py -q`).
+
+Inputs: `task3/CAS_GRCh38.tsv.gz` (top), `data/gwas/IHD.tsv.gz` (bottom) and
+`data/annotation/gencode.v50.primary_assembly.genes.gtf.gz` (GENCODE v50, GRCh38).
+The GTF has nine tab-separated columns (chromosome, source, feature, start, end, score,
+strand, frame, attributes), 1-based inclusive coordinates and `chr`-prefixed chromosome
+names. Attributes include `gene_name` and `gene_type`.
+
+Outputs: `task4/miami_grch38_annotated.png` and `task4/miami_grch38_annotated_labels.tsv`.
+
+**Peak selection** (each study separately, on the variants as plotted: chromosomes 1–22)
+- Sort by `p_value` ascending; ties broken by chromosome (numeric) then position.
+- Walk down the list and accept a variant unless an already accepted variant on the same
+  chromosome is closer than 1,000,000 bp (a difference of exactly 1,000,000 is allowed).
+  Variants on different chromosomes never exclude each other.
+- Stop at six accepted variants. Fewer than six is allowed if the rule yields fewer.
+
+**Gene annotation**
+- Keep GTF records with feature `gene` and `gene_type` `protein_coding`.
+- Remove the `chr` prefix; keep chromosomes 1–22. Label name is `gene_name`, falling back
+  to `gene_id` if absent.
+- Distance from variant position `pos` to gene `[start, end]` (inclusive) is
+  `max(0, start - pos, pos - end)`. An overlapping gene has distance 0.
+- Nearest gene is searched on the variant's chromosome only.
+- Ties: smallest distance to the gene's transcription start (start on `+`, end on `-`),
+  then gene name alphabetically.
+- Stop with an error if no protein-coding genes are read, or if a selected variant's
+  chromosome has no protein-coding gene.
+
+**Labels on the figure**
+- Selected variants are ringed. Each carries a rank number (1 = lowest p in that study) and
+  is joined by a thin leader line to a label `N  GENE` (`N  GENE (+d kb)` if the distance
+  is above 0; `N` is repeated so the label and its peak match).
+- Labels sit in one row in the headroom above the top half and below the bottom half. Each
+  starts centred over its peak and is pushed sideways until labels are at least 14 px apart
+  and inside the axes. Label order equals peak order, so leader lines never cross. Both
+  halves keep the same y-range, with extra headroom for labels (`ylim_factor` = 1.5, a new
+  optional argument of `miami.plot_miami`; the default 1.05 leaves earlier figures unchanged).
+- Seen on synthetic data only so far: the real figure has not been inspected.
+- The figure note states: nearest protein-coding gene (GENCODE v50), not a causal gene;
+  peaks are at least 1 Mb apart; top six per study.
+- The TSV lists study, rank, chromosome, position, p-value, gene name, gene id, distance
+  in bp and whether the variant lies within the gene.
+
+**Assumptions that need a decision** (defaults implemented as listed)
+1. "At least 1 Mb apart" = position difference ≥ 1,000,000 bp, chosen greedily by p-value.
+   This is not LD clumping.
+2. Only chromosomes 1–22 are considered, so IHD chromosome 23 (X) is never labelled. This
+   matches step 4. Decision needed if X should be included.
+3. All six variants are labelled even when p > 5e-8. The TSV gives p, and the dashed line
+   shows significance. Alternative: label only genome-wide significant peaks.
+4. Distance is to the gene span, not to the TSS.
+5. Equal-distance ties are resolved as above (one name shown). Alternative: show all tied
+   names, which is common for overlapping genes at distance 0.
+6. No maximum distance: a far nearest gene is still labelled, with its distance shown.
+7. Only protein-coding genes are eligible. A lncRNA or miRNA nearer the variant is ignored,
+   so a label may differ from the gene named in the literature (e.g. `CDKN2B-AS1` at 9p21).
+8. Studies are handled independently, so CAS and IHD may label different variants at the
+   same locus; labels are not merged across halves.
+9. Only the genome-wide figure is produced (no chromosome-19 version).
+10. `p = 0` (underflow) is treated as the strongest p-value (as in `miami.neg_log10`).
+
 ## Interpretation limits
+- A nearest-gene label is a positional annotation, not evidence that the gene is causal.
+  The lead variant may regulate a more distant gene, and a gene in a dense region may be
+  chosen only because it is closer.
 - Pre-filtering leaves an empty band near zero that differs by half (CAS below 1.30,
   IHD below 2.00). Peaks are unaffected.
 - A variant absent from one file may have been filtered out, not untested.

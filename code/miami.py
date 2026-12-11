@@ -154,6 +154,7 @@ def plot_miami(
     threshold: float = GENOME_WIDE_P,
     shared_ylim: bool = True,
     style: Style = Style(),
+    ylim_factor: float = 1.05,
 ) -> plt.Figure:
     """Draw a Miami plot: ``top`` with -log10(p) upwards, ``bottom`` downwards.
 
@@ -163,6 +164,8 @@ def plot_miami(
     chromosomes: restrict to these (e.g. ["19"]). With exactly one chromosome the
     x-axis shows its position in Mb; otherwise chromosomes are laid end to end.
     shared_ylim: use the same y-range on both halves so peak heights compare directly.
+    ylim_factor: y-axis limit as a multiple of the largest -log10(p) (or of the
+    significance line, if higher). Raise it to leave room for annotations.
     """
     single = chromosomes is not None and len(chromosomes) == 1
     layout = genome_layout([top, bottom], chromosomes, style.chrom_gap_fraction)
@@ -175,8 +178,8 @@ def plot_miami(
     n_bot, max_bot = _draw_half(ax_bot, bottom, layout, style.bottom_colors, style, single)
 
     thr = -np.log10(threshold)
-    ymax_top = max(max_top, thr) * 1.05
-    ymax_bot = max(max_bot, thr) * 1.05
+    ymax_top = max(max_top, thr) * ylim_factor
+    ymax_bot = max(max_bot, thr) * ylim_factor
     if shared_ylim:
         ymax_top = ymax_bot = max(ymax_top, ymax_bot)
     ax_top.set_ylim(0, ymax_top)
