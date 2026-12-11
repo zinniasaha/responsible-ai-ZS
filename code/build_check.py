@@ -3,17 +3,19 @@
 
 Loads CAS and IHD summary statistics, maps their differing column names to a
 common schema, and checks chr21 SNV alleles against the hg19 and hg38 chr21
-reference sequences. Writes results/build_check.tsv and prints a report.
+reference sequences. Prints a report; --out FILE also saves it as TSV.
+
+Usage: python code/build_check.py [--out build_check.tsv]
 """
-from pathlib import Path
+import argparse
 import sys
+from pathlib import Path
 
 import pandas as pd
 import pysam
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "OBiWoW-2026-responsible-ai" / "data"
-RESULTS = ROOT / "results"
 
 GWAS = {
     "CAS": DATA / "gwas" / "CAS.tsv.gz",
@@ -108,7 +110,9 @@ def verdict(rows: list[dict]) -> str:
 
 
 def main() -> None:
-    RESULTS.mkdir(exist_ok=True)
+    ap = argparse.ArgumentParser(description="Determine each GWAS file's genome build.")
+    ap.add_argument("--out", type=Path, help="also save the table as TSV")
+    args = ap.parse_args()
     report = []
     for name, path in GWAS.items():
         rows = check_build(name, load(name, path))
@@ -117,10 +121,11 @@ def main() -> None:
             r["verdict"] = call
         report.extend(rows)
     out = pd.DataFrame(report)
-    out.to_csv(RESULTS / "build_check.tsv", sep="\t", index=False, float_format="%.4f")
     with pd.option_context("display.width", 200, "display.float_format", "{:.2%}".format):
         print("\n" + out.to_string(index=False))
-    print(f"\nWrote {RESULTS / 'build_check.tsv'}")
+    if args.out:
+        out.to_csv(args.out, sep="\t", index=False, float_format="%.4f")
+        print(f"\nWrote {args.out}")
     if (out["verdict"] == "UNDETERMINED").any():
         sys.exit("Build could not be determined for at least one file.")
 

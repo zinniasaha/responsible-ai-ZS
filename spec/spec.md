@@ -29,7 +29,7 @@ Measured values below come from the scripts named in each step.
 ## Processing steps
 
 ### 1. Determine each file's genome build
-Script: `scripts/build_check.py` → `results/build_check.tsv`.
+Script: `python code/build_check.py` (prints the table; `--out FILE` saves it as TSV).
 
 - Take chr21 variants whose two alleles are single bases (A/C/G/T).
 - Fetch the base at each position from `data/reference/hg19-chr21.fa.gz` and
@@ -57,7 +57,7 @@ strongest peaks near 45 Mb are offset: CAS 45,412,079 (hg19) vs IHD 44,909,976
 
 ### 3. Lift CAS from hg19 to hg38
 Run: `bash task3/run_liftover_CAS.sh` (uses `code/liftover_sumstats.sh`,
-`code/sumstats_to_bed.py`, `code/apply_liftover.py`).
+`code/sumstats_to_bed.py`, `code/apply_liftover.py`, then `code/check_liftover.py`).
 
 - Chain: `data/liftover/hg19ToHg38.over.chain.gz` with UCSC `liftOver`
   (default settings, one mapping per variant). Licence (per `data/liftover/README.md`):
@@ -83,11 +83,15 @@ format: hg19 BED coordinates, BED name = 0-based data row, `#Deleted in new` rea
 | **Kept** | **789,266 (99.94 %)** |
 | …of which on `-` strand, alleles reverse-complemented | 739 |
 
-Verification (all must pass):
-- Lifted chr21 SNVs match the hg38 reference at 100.00 % (9,847), hg19 at 49.26 %.
-- At positions shared with IHD, the unordered allele pair agrees: 99.73 % of 112,697
-  (`+` mappings) and 100 % of 53 (`-` mappings). Without the strand fix the `-`
-  group agrees at 7.5 %, so this check detects the error. Threshold: ≥ 95 % per strand.
+Verification by `code/check_liftover.py`, run automatically; the run fails unless all pass:
+- Lifted chr21 SNVs match the hg38 reference: 100.00 % of 9,847 (threshold ≥ 99 %).
+  (For contrast, measured during the analysis: 49.26 % against hg19.)
+- Strand: an independent liftOver run gives each variant's expected strand. Alleles
+  are as expected for 100 % of 788,527 `+` and 739 `-` variants (threshold 100 %).
+- At positions shared with IHD the unordered allele pair agrees: 99.73 % of 112,697
+  (`+`) and 100 % of 53 (`-`) (threshold ≥ 95 % per strand).
+- Tested on a copy with the strand fix undone: the strand check gives 0 % and IHD
+  agreement on `-` 7.55 %, so the run fails as intended.
 - Spot checks: rs7859727 chr9 22,102,165 → 22,102,166; chr19 45,412,079 → 44,908,822.
 
 ### 4. Harmonised Miami plot
@@ -124,5 +128,5 @@ Script: `code/plot_miami_GRCh38.py` (after step 3). Inputs: `task3/CAS_GRCh38.ts
 - `code/miami.py` forces the Agg backend on import, so `plt.show()` shows nothing.
 - `plot_miami(chromosomes=...)` does not normalise names (`chr19`, `23`); such
   requests silently match nothing.
-- `code/miami.py` keeps positions ≤ 0 despite its docstring; `scripts/build_check.py`
+- `code/miami.py` keeps positions ≤ 0 despite its docstring; `code/build_check.py`
   crashes on them. No such rows exist in the current data.

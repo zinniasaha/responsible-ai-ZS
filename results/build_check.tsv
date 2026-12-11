@@ -1,5 +1,0 @@
-file	build	chr21_snvs_tested	outside_contig	ref_is_N	either_allele_match	other_allele_match	effect_allele_match	verdict
-CAS	hg19	9847	0	0	1.0000	0.7956	0.2044	hg19
-CAS	hg38	8990	799	58	0.5027	0.2424	0.2603	hg19
-IHD	hg19	10414	0	1069	0.4992	0.2411	0.2581	hg38
-IHD	hg38	11483	0	0	1.0000	1.0000	0.0000	hg38

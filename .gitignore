@@ -4,8 +4,6 @@
 # Python bytecode
 __pycache__/
 
-# Large generated data (regenerate with scripts/liftover_CAS.py)
-results/CAS_hg38.tsv.gz
 
 # Large Task 3 data outputs (regenerate with: bash task3/run_liftover_CAS.sh)
 task3/CAS_GRCh38.tsv.gz
